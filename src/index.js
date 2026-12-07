@@ -1,18 +1,33 @@
 import { createServer } from 'node:http';
 
-const PORT = 8080;
+const posts = [];
 
 function sendJson(res, statusCode, body) {
-  res.writeHead(statusCode, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(body));
+    res.writeHead(statusCode, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(body));
 }
 
-function handleRequest(req, res) {
-  sendJson(res, 200, { message: 'Blogs API is running' });
-}
+const server = createServer((req, res) => {
+    const {
+        url,
+        method
+    } = req;
 
-const server = createServer(handleRequest);
+    const parts = url.split('?').filter(Boolean); 
+    const path = parts[0] || '/';
 
-server.listen(PORT, () => {
-  console.log(`Server listening on http://localhost:${PORT}`);
+    if (path === '/posts' && method === 'GET') {
+        sendJson(res, 200, { posts });
+        return;
+    }
+
+    sendJson(res, 404, { message: 'Not found' });
 });
+
+server.listen(
+    process.env.API_PORT,
+    process.env.API_HOST,
+    () => {
+        console.log(`Server listening on ${process.env.API_PROTOCOL}://${process.env.API_HOST}:${process.env.API_PORT}`);
+    }
+);
