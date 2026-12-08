@@ -17,7 +17,7 @@ async function findAppliedMigrations(client) {
 
 async function findMigrationFiles() {
     const files = await readdir(MIGRATIONS_DIR);
-    return files.filter((file) => file.endsWith('.sql')).sort();
+    return files.filter((file) => file.endsWith('.sql')).toSorted();
 }
 
 async function applyMigration(client, name) {
