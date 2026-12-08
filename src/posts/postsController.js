@@ -6,8 +6,8 @@ function isValidIdea(idea) {
     return typeof idea === 'string' && idea.trim().length > 0;
 }
 
-export function listPosts(req, res) {
-    sendJson(res, 200, { posts: findAllPosts() });
+export async function listPosts(req, res) {
+    sendJson(res, 200, { posts: await findAllPosts() });
 }
 
 export async function createPostDraft(req, res) {
