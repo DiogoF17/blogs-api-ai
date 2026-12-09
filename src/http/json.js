@@ -1,5 +1,5 @@
-export function sendJson(res, statusCode, body) {
-    res.writeHead(statusCode, { 'Content-Type': 'application/json' });
+export function sendJson(res, statusCode, body, headers = {}) {
+    res.writeHead(statusCode, { 'Content-Type': 'application/json', ...headers });
     res.end(JSON.stringify(body));
 }
 
