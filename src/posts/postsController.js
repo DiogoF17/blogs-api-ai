@@ -1,5 +1,5 @@
 import { sendJson, readJson } from '../http/json.js';
-import { findAllPosts, findPostById } from './postsRepository.js';
+import { findAllPosts, findPostById, markPostApproved, markPostRejected } from './postsRepository.js';
 import { createDraft } from './draftService.js';
 
 function isValidIdea(idea) {
@@ -14,6 +14,25 @@ export async function getPost(req, res, { id }) {
     const post = await findPostById(id);
     if (!post) return sendJson(res, 404, { message: 'Post not found' });
     sendJson(res, 200, post);
+}
+
+async function respondToFailedReview(res, id) {
+    if (!(await findPostById(id))) return sendJson(res, 404, { message: 'Post not found' });
+    sendJson(res, 409, { message: 'Post has already been approved, rejectd or published' });
+}
+
+async function reviewPost(res, id, review) {
+    const post = await review(id);
+    if (!post) return respondToFailedReview(res, id);
+    sendJson(res, 200, post);
+}
+
+export function approvePost(req, res, { id }) {
+    return reviewPost(res, id, markPostApproved);
+}
+
+export function rejectPost(req, res, { id }) {
+    return reviewPost(res, id, markPostRejected);
 }
 
 export async function createPostDraft(req, res) {

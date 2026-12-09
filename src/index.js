@@ -1,12 +1,14 @@
 import { createServer } from 'node:http';
 import { sendJson } from './http/json.js';
 import { createRoute, findRoute } from './http/router.js';
-import { listPosts, getPost, createPostDraft } from './posts/postsController.js';
+import { listPosts, getPost, createPostDraft, approvePost, rejectPost } from './posts/postsController.js';
 
 const routes = [
     createRoute('GET', '/posts', listPosts),
     createRoute('GET', '/posts/:id', getPost),
     createRoute('POST', '/posts/draft', createPostDraft),
+    createRoute('PATCH', '/posts/:id/approve', approvePost),
+    createRoute('PATCH', '/posts/:id/reject', rejectPost),
 ];
 
 function handleError(res, error) {
