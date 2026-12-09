@@ -1,0 +1,21 @@
+node_modules
+.git
+.gitignore
+.gitattributes
+
+# Never send secrets or local config into the build context
+.env
+.env.*
+credentials.txt
+
+# Dev tooling and local-only files
+Dockerfile
+.dockerignore
+docker-compose.yml
+lefthook.yml
+commitlint.config.js
+.lintstagedrc.json
+.oxlintrc.json
+.oxfmtrc.json
+.nvmrc
+*.md
