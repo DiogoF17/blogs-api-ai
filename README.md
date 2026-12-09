@@ -15,7 +15,8 @@ A small HTTP API that turns an idea into a blog post draft using AI, and lets yo
 4. [Running locally](#running-locally)
 5. [Running with Docker](#running-with-docker)
 6. [Project structure](#project-structure)
-7. [Development tools](#development-tools)
+7. [Testing](#testing)
+8. [Development tools](#development-tools)
 
 ## How it works
 
@@ -134,13 +135,17 @@ The compose database is for local development only: user, password and database 
 
 ### Scripts
 
-| Script                            | What it does                                  |
-| --------------------------------- | --------------------------------------------- |
-| `npm run dev`                     | Run the API with `.env.local` and auto-reload |
-| `npm run db:up`                   | Start the local PostgreSQL container          |
-| `npm run db:migrate`              | Apply pending SQL migrations                  |
-| `npm run lint` / `lint:fix`       | Check / fix code with oxlint                  |
-| `npm run format` / `format:check` | Format / check formatting with oxfmt          |
+| Script                            | What it does                                              |
+| --------------------------------- | --------------------------------------------------------- |
+| `npm run dev`                     | Run the API with `.env.local` and auto-reload             |
+| `npm run db:up`                   | Start the local PostgreSQL container                      |
+| `npm run db:migrate`              | Apply pending SQL migrations                              |
+| `npm run lint` / `lint:fix`       | Check / fix code with oxlint                              |
+| `npm run format` / `format:check` | Format / check formatting with oxfmt                      |
+| `npm test`                        | Run all tests (needs PostgreSQL, see [Testing](#testing)) |
+| `npm run test:unit`               | Run only the unit tests (no database needed)              |
+| `npm run test:integration`        | Run the integration tests (PostgreSQL)                    |
+| `npm run test:e2e`                | Run the end-to-end tests (PostgreSQL)                     |
 
 ## Running with Docker
 
@@ -241,7 +246,8 @@ Useful commands: `docker logs -f blogs-api` (follow logs), `docker stop blogs-ap
 
 ```
 src/
-  index.js                    Server, route table and request pipeline
+  index.js                    Starts the server (reads API_KEY, listens on API_HOST:API_PORT)
+  app.js                      createApp(apiKey): route table and request pipeline, without listening
   http/
     auth.js                   Bearer token check (constant-time comparison)
     json.js                   JSON response and request body helpers
@@ -254,8 +260,14 @@ src/
     draftWriterAgent.js       The Mastra agent (Gemini Flash)
   db/
     pool.js                   PostgreSQL connection pool (DATABASE_URL)
-    migrate.js                Runs pending migrations
+    migrations.js             runMigrations(pool): applies pending migrations
+    migrate.js                Command line entry point for the migrations
     migrations/               Numbered .sql files
+test/
+  unit/                       Pure logic, no database or network
+  integration/                Repository, service and migrations against PostgreSQL
+  e2e/                        Full HTTP requests with supertest
+  helpers/                    Test database setup, AI stub, fixtures
 Dockerfile                    Production image
 docker-compose.yml            Local PostgreSQL only
 ```
@@ -275,6 +287,33 @@ One table, `posts`, created by `src/db/migrations/001_create_posts.sql`:
 | `published_at` | `TIMESTAMPTZ` | `NULL` until approved     |
 
 To add a schema change, create the next numbered file in `src/db/migrations/` (for example `002_add_something.sql`) and run `npm run db:migrate`. Applied migrations are recorded in the `schema_migrations` table and never run twice.
+
+## Testing
+
+Tests use Node's built-in test runner (`node --test`) and [supertest](https://github.com/forwardemail/supertest) for the HTTP requests. There are three kinds:
+
+| Kind        | Folder             | What it checks                                                                     | Needs PostgreSQL    |
+| ----------- | ------------------ | ---------------------------------------------------------------------------------- | ------------------- |
+| Unit        | `test/unit`        | Small pieces in isolation: router, auth, JSON helpers, draft building              | No                  |
+| Integration | `test/integration` | Real SQL: the posts repository, the migrations, saving a draft                     | Yes                 |
+| End-to-end  | `test/e2e`         | The whole API over HTTP: authentication, every endpoint, status codes, error cases | Yes (auth tests no) |
+
+```bash
+npm run test:unit          # fast, no database
+npm run db:up              # start PostgreSQL first for the next ones
+npm test                   # everything
+npm run test:integration
+npm run test:e2e
+```
+
+How the tests stay safe and repeatable:
+
+- **A separate database.** Tests never use your development data. They use `blogs_api_test` on the same PostgreSQL server (`postgres://blogs:blogs@localhost:5432/blogs_api_test` by default; set `TEST_DATABASE_URL` to change it). It is **created and migrated automatically** the first time you run the tests.
+- **A safety guard.** Tests empty the `posts` table between cases, so they refuse to run if the database name does not end with `_test`.
+- **The AI is never called.** The Gemini agent is replaced by a stub, so tests are free, fast, work offline and need no `GOOGLE_GENERATIVE_AI_API_KEY`.
+- **One file at a time.** Database tests run with `--test-concurrency=1` because the files share one database.
+
+Run a single file with `node --test test/unit/router.test.js`.
 
 ## Development tools
 

@@ -15,7 +15,7 @@ async function generateDraft(idea) {
     return response.object;
 }
 
-function buildDraft({ title, content }) {
+export function buildDraft({ title, content }) {
     return {
         id: nanoid(),
         title,

@@ -19,3 +19,4 @@ commitlint.config.js
 .oxfmtrc.json
 .nvmrc
 *.md
+test

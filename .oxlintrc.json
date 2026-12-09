@@ -6,7 +6,12 @@
     "suspicious": "warn"
   },
   "rules": {
-    "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_"
+      }
+    ],
     "eqeqeq": "error",
     "prefer-const": "error",
     "no-var": "error"
@@ -16,5 +21,13 @@
     "node": true,
     "es2024": true
   },
-  "ignorePatterns": ["node_modules"]
+  "ignorePatterns": ["node_modules"],
+  "overrides": [
+    {
+      "files": ["test/**"],
+      "rules": {
+        "import/no-unassigned-import": "off"
+      }
+    }
+  ]
 }
