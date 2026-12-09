@@ -27,7 +27,7 @@ A small HTTP API that turns an idea into a blog post draft using AI, and lets yo
 
 ## API reference
 
-All endpoints require the header `Authorization: Bearer <API_KEY>`. Requests with a missing or wrong key get `401`, including requests to routes that don't exist. Bodies and responses are JSON.
+All endpoints require the header `Authorization: Bearer <API_KEY>`. Requests with a missing or wrong key get `401`, including requests to routes that don't exist. Bodies and responses are JSON. The only exceptions are the [documentation routes](#interactive-documentation-swagger), which are open so a browser can load them.
 
 | Method  | Path                 | Description                                 |
 | ------- | -------------------- | ------------------------------------------- |
@@ -89,6 +89,21 @@ curl -X POST http://localhost:8080/posts/draft \
   -H "Content-Type: application/json" \
   -d '{"idea": "Why TypeScript helps teams"}'
 ```
+
+### Interactive documentation (Swagger)
+
+The API documents itself with [OpenAPI 3](https://spec.openapis.org/oas/v3.0.3) and [Swagger UI](https://swagger.io/tools/swagger-ui/). With the API running, open:
+
+| URL             | What it is                                                               |
+| --------------- | ------------------------------------------------------------------------ |
+| `/docs`         | Swagger UI: read every endpoint and try them from the browser            |
+| `/openapi.json` | The raw OpenAPI document, for Postman, code generators and similar tools |
+
+For example `http://localhost:8080/docs`. To call the protected endpoints from the page, click **Authorize**, paste your `API_KEY`, then use **Try it out** on any endpoint. The key stays in the page and is not saved.
+
+These two routes (and the Swagger UI files under `/docs/assets/`) are the **only ones that don't need the API key**. They contain no data, only the description of the API. The Swagger UI files ship with the app (no internet connection or CDN needed).
+
+The document lives in `src/docs/`. Tests check that it is valid OpenAPI and that it lists exactly the routes the API implements, so it fails if you add a route and forget to document it.
 
 ## Environment variables
 
@@ -252,6 +267,12 @@ src/
     auth.js                   Bearer token check (constant-time comparison)
     json.js                   JSON response and request body helpers
     router.js                 Path matching with :params
+  docs/
+    openapi.js                The OpenAPI document, assembled from the three files below
+    schemas.js                Data shapes (post, draft request, error message)
+    responses.js              Reusable error responses (401, 404, 409, 500)
+    paths.js                  The endpoints
+    docsController.js         Serves /docs (Swagger UI), /docs/assets/* and /openapi.json
   posts/
     postsController.js        HTTP handlers for the posts endpoints
     postsRepository.js        SQL queries (the only place that touches the posts table)
@@ -292,11 +313,11 @@ To add a schema change, create the next numbered file in `src/db/migrations/` (f
 
 Tests use Node's built-in test runner (`node --test`) and [supertest](https://github.com/forwardemail/supertest) for the HTTP requests. There are three kinds:
 
-| Kind        | Folder             | What it checks                                                                     | Needs PostgreSQL    |
-| ----------- | ------------------ | ---------------------------------------------------------------------------------- | ------------------- |
-| Unit        | `test/unit`        | Small pieces in isolation: router, auth, JSON helpers, draft building              | No                  |
-| Integration | `test/integration` | Real SQL: the posts repository, the migrations, saving a draft                     | Yes                 |
-| End-to-end  | `test/e2e`         | The whole API over HTTP: authentication, every endpoint, status codes, error cases | Yes (auth tests no) |
+| Kind        | Folder             | What it checks                                                                           | Needs PostgreSQL             |
+| ----------- | ------------------ | ---------------------------------------------------------------------------------------- | ---------------------------- |
+| Unit        | `test/unit`        | Small pieces in isolation: router, auth, JSON helpers, draft building, OpenAPI spec      | No                           |
+| Integration | `test/integration` | Real SQL: the posts repository, the migrations, saving a draft                           | Yes                          |
+| End-to-end  | `test/e2e`         | The whole API over HTTP: authentication, docs, every endpoint, status codes, error cases | Yes (auth and docs tests no) |
 
 ```bash
 npm run test:unit          # fast, no database

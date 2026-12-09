@@ -4,7 +4,7 @@ function compilePattern(pattern) {
 }
 
 export function createRoute(method, pattern, handler) {
-    return { method, regex: compilePattern(pattern), handler };
+    return { method, pattern, regex: compilePattern(pattern), handler };
 }
 
 function matchRoute(route, method, path) {
