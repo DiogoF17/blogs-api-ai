@@ -1,5 +1,5 @@
 import { sendJson, readJson } from '../http/json.js';
-import { findAllPosts } from './postsRepository.js';
+import { findAllPosts, findPostById } from './postsRepository.js';
 import { createDraft } from './draftService.js';
 
 function isValidIdea(idea) {
@@ -8,6 +8,12 @@ function isValidIdea(idea) {
 
 export async function listPosts(req, res) {
     sendJson(res, 200, { posts: await findAllPosts() });
+}
+
+export async function getPost(req, res, { id }) {
+    const post = await findPostById(id);
+    if (!post) return sendJson(res, 404, { message: 'Post not found' });
+    sendJson(res, 200, post);
 }
 
 export async function createPostDraft(req, res) {

@@ -1,16 +1,13 @@
 import { createServer } from 'node:http';
 import { sendJson } from './http/json.js';
-import { listPosts, createPostDraft } from './posts/postsController.js';
+import { createRoute, findRoute } from './http/router.js';
+import { listPosts, getPost, createPostDraft } from './posts/postsController.js';
 
-const routes = {
-    'GET /posts': listPosts,
-    'POST /posts/draft': createPostDraft,
-};
-
-function findRoute({ url, method }) {
-    const path = url.split('?')[0] || '/';
-    return routes[`${method} ${path}`];
-}
+const routes = [
+    createRoute('GET', '/posts', listPosts),
+    createRoute('GET', '/posts/:id', getPost),
+    createRoute('POST', '/posts/draft', createPostDraft),
+];
 
 function handleError(res, error) {
     console.error(error);
@@ -19,9 +16,9 @@ function handleError(res, error) {
 }
 
 async function handleRequest(req, res) {
-    const route = findRoute(req);
+    const route = findRoute(routes, req);
     if (!route) return sendJson(res, 404, { message: 'Not found' });
-    await route(req, res);
+    await route.handler(req, res, route.params);
 }
 
 const server = createServer((req, res) => {
